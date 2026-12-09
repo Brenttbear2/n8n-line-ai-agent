@@ -88,8 +88,8 @@ workflows/
 
 ## 技術棧
 
-- **n8n**（自架，2.x；以 2.40 開發測試）
-- **LLM**：OpenRouter。對話助理使用 `openai/gpt-5.6-luna-pro`（需支援工具呼叫與圖片輸入），新聞摘要使用 `google/gemini-3.1-flash-lite`，皆可替換
+- **n8n**（自架；2.40 開發，目前運行於 3.4.1）
+- **LLM**：OpenRouter。對話助理使用 `google/gemini-3.7-flash`（需支援工具呼叫與圖片輸入），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
 - **n8n AI 節點**：AI Agent、Simple Memory、Chat Memory Manager、Tool Workflow、HTTP Request Tool、MCP Client
 - **外部服務**：LINE Messaging API、Google Weather / Geocoding / Places (New) / Routes API、SerpAPI、Kiwi.com MCP、Firecrawl MCP、臺灣證券交易所 OpenAPI 與即時報價、財經新聞 RSS
 
@@ -117,7 +117,7 @@ Google Cloud 專案需啟用 Weather API、Geocoding API、Places API (New)、Ro
 
 ### 3. 匯入 workflow
 
-1. 先匯入兩個子流程，並各自**發布（Publish）**：n8n 2.x 的子流程要發布後才能被呼叫。
+1. 先匯入兩個子流程，並各自**發布（Publish）**：n8n 2.x 起，子流程要發布後才能被呼叫。
 2. 再匯入 `line-ai-chatbot.json`。
 3. 在主流程中：
    - 開啟「kiwi 機票資訊查找」「網頁資訊查找」兩個工具節點，重新選取剛匯入的子流程（匯入後 workflow ID 會不同）。
