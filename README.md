@@ -2,18 +2,21 @@
 
 用 n8n 串接 LINE Messaging API 與大型語言模型，打造一個會「自己挑工具」的 LINE 聊天助理：查天氣、找店家、算路線、查機票、搜尋新聞、看懂圖片，並記得對話脈絡。另外搭配排程推播，每個交易日主動送上台股速報與 AI 整理的財經新聞。
 
-> A LINE chatbot built on n8n: an LLM agent with tool use (Google Weather / Places / Routes, web search, flight search via MCP, image understanding) and per-user conversation memory, plus scheduled Taiwan stock market briefings with AI-curated news.
+> A LINE chatbot built on n8n: an LLM agent with tool use (Google Maps agent tools via MCP for places, routes and weather, Google Places details and weather alerts, web search, flight search via MCP, image understanding) and per-user conversation memory, plus scheduled Taiwan stock market briefings with AI-curated news.
 
 ## 功能一：對話助理（被動回覆）
 
 | 使用者這樣問 | Agent 會呼叫 |
 |---|---|
-| 「板橋現在天氣如何？」「後天會下雨嗎？」 | Google Weather API：即時天氣、10 天預報、天氣警特報 |
-| 「信義區評價高的拉麵」 | Google Places API（評分、營業中、地圖連結） |
-| 「台北車站到士林夜市開車要多久？」 | Google Routes API（開車／步行／單車／大眾運輸） |
+| 「板橋現在天氣如何？」「明天晚上每小時會下雨嗎？」「高雄空氣品質如何？」 | Google Maps agent tools MCP：即時天氣、逐小時與每日預報、空氣品質（AQI） |
+| 「現在有大雨特報嗎？」 | Google Weather API：天氣警特報 |
+| 「信義區評價高的拉麵」→「第二家幾點關門？」 | Google Maps agent tools MCP 搜尋店家；追問時用 Places API 查單一店家的營業時間、是否營業中、電話 |
+| 貼上 Google 地圖短網址「這家現在有開嗎？」 | MCP 解析連結取得地點 ID，再用 Places API 查店家資料 |
+| 「台北車站到士林夜市開車要多久？」「現在會塞車嗎？」 | Google Maps agent tools MCP 路線規劃（開車／步行／單車／大眾運輸），塞車判斷比較即時路況與路況空曠時的行車時間 |
+| 分享 LINE 位置 →「附近有什麼好吃的？」 | 以分享的座標為中心搜尋店家 |
 | 「10/20 台北飛福岡的機票」 | Kiwi.com 官方 MCP Server（子流程） |
 | 「今天有什麼颱風消息？」 | SerpAPI Google 搜尋（子流程，附來源網址） |
-| 「幫我讀這篇文章」＋網址 | Firecrawl MCP 讀取網頁全文 |
+| 「幫我讀這篇文章」＋網址 | Firecrawl MCP 讀取網頁（只抓主要內容；只要重點時改取摘要） |
 | 傳一張照片或發票 | 視覺模型先描述圖片，再交給主 Agent 回答 |
 | 「重新開始」 | 清除該使用者的對話記憶 |
 
@@ -51,16 +54,15 @@ flowchart LR
 
     subgraph Tools[Agent 工具]
         direction TB
-        WX[天氣 ×3]
-        GEO[地理編碼]
-        PL[店家搜尋]
-        RT[路線規劃]
+        MAPS[Google Maps MCP<br/>店家・路線・天氣・連結解析]
+        PD[店家詳細資料]
+        AL[天氣警特報]
         WEB[[網頁搜尋子流程]]
         FL[[機票搜尋子流程]]
         FC[Firecrawl MCP]
     end
     A -.呼叫.-> Tools
-    M[(對話記憶<br/>每位使用者 20 輪)] -.-> A
+    M[(對話記憶<br/>每位使用者最近 10 則)] -.-> A
 ```
 
 ## 架構：台股速報
@@ -91,7 +93,7 @@ workflows/
 - **n8n**（自架；2.40 開發，目前運行於 3.4.1）
 - **LLM**：OpenRouter。對話助理使用 `google/gemini-3.7-flash`（需支援工具呼叫與圖片輸入），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
 - **n8n AI 節點**：AI Agent、Simple Memory、Chat Memory Manager、Tool Workflow、HTTP Request Tool、MCP Client
-- **外部服務**：LINE Messaging API、Google Weather / Geocoding / Places (New) / Routes API、SerpAPI、Kiwi.com MCP、Firecrawl MCP、臺灣證券交易所 OpenAPI 與即時報價、財經新聞 RSS
+- **外部服務**：LINE Messaging API、Google Maps agent tools（MCP）、Google Places API (New)、Google Weather API、SerpAPI、Kiwi.com MCP、Firecrawl MCP、臺灣證券交易所 OpenAPI 與即時報價、財經新聞 RSS
 
 ## 安裝與匯入
 
@@ -109,18 +111,19 @@ workflows/
 |---|---|---|
 | LINE Messaging API | 收發 LINE 訊息 | Channel access token、Channel secret（用於驗證簽章） |
 | OpenRouter API | LLM | API key |
-| Query Auth | Google Weather、Geocoding | Name 填 `key`，Value 填 Google API key |
-| Header Auth | Google Places、Routes | Name 填 `X-Goog-Api-Key`，Value 填 Google API key |
+| Header Auth | Google Maps agent tools MCP | Name 填 `X-Goog-Api-Key`，Value 填 Google API key（見下方金鑰說明） |
+| Header Auth | Google Places API（店家詳細資料） | Name 填 `X-Goog-Api-Key`，Value 填 Google API key |
+| Query Auth | Google Weather API（天氣警特報） | Name 填 `key`，Value 填 Google API key |
 | SerpAPI | 網頁搜尋 | API key |
 
-Google Cloud 專案需啟用 Weather API、Geocoding API、Places API (New)、Routes API。Kiwi.com 與 Firecrawl 的 MCP 端點不需金鑰。
+Google Cloud 專案需啟用 Maps Experience agent tools、Places API (New)、Weather API。Maps agent tools 用的金鑰不能設定「IP 位址」應用程式限制，否則會被拒絕（403 ACCESS_DENIED），建議另建一把只允許 Maps Experience agent tools 的金鑰。Kiwi.com 與 Firecrawl 的 MCP 端點不需金鑰。
 
 ### 3. 匯入 workflow
 
 1. 先匯入兩個子流程，並各自**發布（Publish）**：n8n 2.x 起，子流程要發布後才能被呼叫。
 2. 再匯入 `line-ai-chatbot.json`。
 3. 在主流程中：
-   - 開啟「kiwi 機票資訊查找」「網頁資訊查找」兩個工具節點，重新選取剛匯入的子流程（匯入後 workflow ID 會不同）。
+   - 開啟「Kiwi_Flight_Search」「SerpAPI_Web_Search」兩個工具節點，重新選取剛匯入的子流程（匯入後 workflow ID 會不同）。
    - 為每個節點選取你建立的憑證。
 4. 發布主流程，複製「Line Messaging Trigger」的 **Production URL**。
 5. 回到 LINE Developers：Webhook URL 貼上該網址、開啟 **Use webhook**，並在 LINE Official Account Manager 關閉自動回應訊息。
@@ -137,9 +140,10 @@ Google Cloud 專案需啟用 Weather API、Geocoding API、Places API (New)、Ro
 ## 設計重點
 
 - **工具描述就是提示詞**：模型只靠工具名稱與描述決定要不要呼叫。每個工具都寫明適用與不適用的情境（例如天氣工具只能查單一地點，「全台哪裡下雨」要改用搜尋），並在 system prompt 依回應速度排出工具優先順序，把最慢的 Firecrawl 全文讀取放最後。
-- **HTTP Request Tool 用英文命名**：n8n 以節點名稱產生 LangChain 工具名稱，純中文名稱會被清成 `_`，造成「multiple tools with the same name」錯誤。
-- **避開 n8n 巢狀 `$fromAI` 的已知問題**（[n8n#13947](https://github.com/n8n-io/n8n/issues/13947)）：Routes API 的請求 body 巢狀很深，改為讓模型一次產生整個 JSON（單一 `$fromAI(..., 'json')`）。
-- **日期由程式換算，不讓模型猜**：Google Weather 的「一天」是當地早上 7 點起算。天氣預報工具只請模型給目標日期，天數由 n8n 表達式計算，避免凌晨查詢時天數算錯而重打 API。
+- **工具節點用英文命名並加上服務前綴**：n8n 以節點名稱產生工具名稱，中文字會被清掉（「網頁資訊查找」會變成 `_`），模型就只能靠描述猜用途，甚至造成「multiple tools with the same name」錯誤。因此工具一律命名為 `Google_Place_Details`、`SerpAPI_Web_Search` 這類「服務_用途」格式。
+- **地圖功能改用 Google Maps agent tools MCP**：店家搜尋、路線、天氣、連結解析由一個 MCP Client 節點提供，只開放需要的 4 個工具，避免把用不到的工具定義送給模型。MCP 沒有的功能（天氣警特報、單一店家詳細資料）才用 HTTP Request Tool 直接呼叫 Google API。
+- **塞車判斷給明確算法**：同一路線查兩次（即時路況、路況空曠），system prompt 寫明增加比例＝（即時秒數－空曠秒數）÷ 空曠秒數，並依門檻分成順暢、略有車流、明顯壅塞，不讓模型憑感覺判斷。
+- **控制 token 成本**：對話記憶保留最近 10 則、工具呼叫上限 8 次；店家搜尋最多取 5 筆，只有問到評價或氣氛才查較貴的詳細欄位，問「現在」的天氣或空氣品質不帶日期（帶了會回傳整天的逐小時資料）；時間標記放在使用者訊息而非 system prompt，讓 system prompt 前段固定不變，提示詞快取才能生效；Firecrawl 讀網頁時只抓主要內容，只要重點時改取摘要。
 - **回覆內容防護**：偵測模型把工具呼叫文字外洩到回覆、或回覆空白時，等待 1.5 秒重試一次，仍失敗就回覆固定的道歉訊息，不會把錯誤內容傳給使用者。
 - **圖片先轉文字**：圖片交給獨立的視覺 Agent 描述（要求逐字核對數字、看不清楚就標註），主 Agent 與對話記憶只處理文字。
 - **配合 LINE 的限制**：輸入中動畫設為 60 秒，對齊 replyToken 約 60 秒的效期；回覆不使用 markdown，網址保持純文字才能點擊。
@@ -149,7 +153,7 @@ Google Cloud 專案需啟用 Weather API、Geocoding API、Places API (New)、Ro
 
 ## 已知限制
 
-- 目前只處理文字與圖片訊息，貼圖、語音、位置等類型尚未支援。
+- 目前只處理文字、圖片與位置訊息，貼圖、語音等類型尚未支援。
 - Simple Memory 存在 n8n 記憶體中，n8n 重新啟動後對話記憶會清空。
 - Google Weather API 採國家白名單制：台灣全部支援，部分國家（例如日本）只支援天氣警特報。
 - 證交所休市日 API 只提供當年度資料，跨年時可能查不到隔年的休市日；盤中速報另有「資料日期」檢查作為保險。

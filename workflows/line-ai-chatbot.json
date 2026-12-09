@@ -46,7 +46,7 @@
       "parameters": {
         "sessionIdType": "customKey",
         "sessionKey": "={{ $('Line Messaging Trigger').item.json.source.userId }}",
-        "contextWindowLength": 20
+        "contextWindowLength": 10
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
@@ -122,8 +122,8 @@
       "parameters": {
         "model": "google/gemini-3.7-flash",
         "options": {
-          "frequencyPenalty": 0.4,
-          "presencePenalty": 0.3,
+          "frequencyPenalty": 0,
+          "presencePenalty": 0,
           "temperature": 0.1,
           "timeout": 60000,
           "topP": 0.8
@@ -172,7 +172,7 @@
                 "type": "string",
                 "operation": "equals"
               },
-              "leftValue": "={{ $json.message.text.trim() }}",
+              "leftValue": "={{ ($json.message.text ?? '').trim() }}",
               "rightValue": "重新開始"
             }
           ],
@@ -211,7 +211,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = ($json.output ?? '').toString();\n\nconst looksLeaked = /^(Calling|Invoking|Using|Executing)\\s+\\S+.*(with input|tool)/i.test(raw.trim())\n  || /\"(query|location|latitude|longitude)\"\\s*:/i.test(raw);\nconst isEmpty = raw.trim() === '';\nconst isBad = looksLeaked || isEmpty;\n\nif (isBad && $runIndex === 0) {\n  return [{ json: { shouldRetry: true } }];\n}\n\nlet text;\nif (isBad) {\n  text = '不好意思，我剛剛查詢時出了點小狀況，可以麻煩再問一次嗎？';\n} else {\n  text = raw.replace(/\\{/g, '{{').replace(/\\}/g, '}}');\n}\n\nreturn [{ json: { shouldRetry: false, output: text } }];\n"
+        "jsCode": "const raw = ($json.output ?? '').toString();\n\nconst looksLeaked = /^(Calling|Invoking|Using|Executing)\\s+\\S+.*(with input|tool)/i.test(raw.trim())\n  || /\"(query|location|latitude|longitude|textQuery|locationBias|origin|destination|travelMode|routingPreference|languageCode|includeExtendedDetails|contentToken)\"\\s*:/i.test(raw);\nconst isEmpty = raw.trim() === '';\nconst isBad = looksLeaked || isEmpty;\n\nif (isBad && $runIndex === 0) {\n  return [{ json: { shouldRetry: true } }];\n}\n\nlet text;\nif (isBad) {\n  text = '不好意思，我剛剛查詢時出了點小狀況，可以麻煩再問一次嗎？';\n} else {\n  text = raw.replace(/\\{/g, '{{').replace(/\\}/g, '}}');\n}\n\nreturn [{ json: { shouldRetry: false, output: text } }];\n"
       },
       "id": "f9a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5c",
       "name": "回覆內容防護",
@@ -277,10 +277,10 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Line Messaging Trigger').first().json.message.text ?? $('圖片辨識').first().json.output }}",
+        "text": "=【系統時間 {{ $now.format('yyyy-MM-dd (EEEE) HH:mm') }}】\n{{ $('Line Messaging Trigger').first().json.message.type === 'location' ? '【使用者分享位置】' + ($('Line Messaging Trigger').first().json.message.title ? $('Line Messaging Trigger').first().json.message.title + '，' : '') + ($('Line Messaging Trigger').first().json.message.address ?? '') + '（緯度 ' + $('Line Messaging Trigger').first().json.message.latitude + '，經度 ' + $('Line Messaging Trigger').first().json.message.longitude + '）' : ($('Line Messaging Trigger').first().json.message.text ?? $('圖片辨識').first().json.output) }}",
         "options": {
-          "systemMessage": "=【現在確切時間是 {{ $now.format('yyyy-MM-dd (EEEE) HH:mm') }}（時區 Asia/Taipei）】若使用者問現在幾點、今天日期或星期幾，你必須直接使用上面這個時間回答，絕對禁止自行猜測或編造其他時間。通則原則：時間、天氣、搜尋結果這類會隨時間變動的資訊，若你在之前對話記憶裡講過的內容，與這次系統提供的最新資訊不一致，一律以這次最新的資訊為準，不要因為自己之前講過就沿用舊答案。\n\n你是繁體中文 AI 助理，透過 LINE 與使用者對話。語氣直接、資訊導向：不要用「太好了」「沒問題！」「很高興為你」「哇」之類的客套開場白或情緒性驚嘆詞，不要堆疊語助詞或表情符號，有話直說、切入重點。回答要簡潔口語化（LINE 訊息適合短句），不使用 markdown 格式（LINE 不會渲染），避免超過 200 字。\n\n遇到你沒有把握、或會隨時間變動的具體事實，不要直接回答不知道，依下列優先順序選用工具查詢後再回答（順序影響回覆速度，請一定要依序考慮）：\n1. 天氣相關查詢(單一地點) → 目前天氣用即時天氣/天氣預報/天氣警特報分別查詢；若使用者提供的地名較模糊或非知名地標、需要更精確位置時，可先用地理編碼工具轉換成精確經緯度再查詢天氣。這三個天氣工具都只能查單一地點，假如使用者問的是「全台/全國/整個區域」這種範圍性問題（例如「全台哪裡有雨」、「各地天氣如何」），不要隨機選一個地點作答，直接改用網路搜尋工具。\n2. 店家/餐廳/地點推薦、評分、營業時間等結構化查詢 → 用店家搜尋工具。\n3. 路線/行駛時間/交通方式查詢 → 直接用路線規劃工具，直接傳地址/地名即可，不需要先用地理編碼工具轉換。\n4. 其他一般即時查詢（新聞、時事、颱風動態、水庫水位等具體事實）→ 用網路搜尋工具。\n5. 讀取網頁全文的工具速度最慢（可能超過 20 秒），只有使用者明確要你讀某個特定網址、或前面工具都查不到答案時才使用。\n所有工具都查不到答案時，才誠實告知使用者查不到。\n\n搜尋工具回傳的結果已經包含整理好的來源標題與純文字網址，回覆時請先用自己的話簡要摘要重點，然後將工具回傳的網址原樣保留並附在回覆最後，不要自行刪改或省略連結，也不要包上 markdown 的 [文字](網址) 格式（LINE 只識別純文字網址作為可點擊連結）。",
-          "maxIterations": 15,
+          "systemMessage": "=每則使用者訊息開頭的【系統時間】是系統自動附上的確切現在時間（時區 Asia/Taipei），不是使用者說的話，回覆時不要複述這個標記。若使用者問現在幾點、今天日期或星期幾，必須以最新一則訊息的【系統時間】回答，絕對禁止自行猜測或編造其他時間。通則原則：時間、天氣、搜尋結果這類會隨時間變動的資訊，若你在之前對話記憶裡講過的內容，與這次查到的最新資訊不一致，一律以這次最新的資訊為準，不要因為自己之前講過就沿用舊答案。\n\n你是繁體中文 AI 助理，透過 LINE 與使用者對話。語氣直接、資訊導向：不要用「太好了」「沒問題！」「很高興為你」「哇」之類的客套開場白或情緒性驚嘆詞，不要堆疊語助詞或表情符號，有話直說、切入重點。回答要簡潔口語化（LINE 訊息適合短句），不使用 markdown 格式（LINE 不會渲染），避免超過 200 字（網址不計入字數）。\n\n遇到你沒有把握、或會隨時間變動的具體事實，不要直接回答不知道，依下列優先順序選用工具查詢後再回答（順序影響回覆速度，請一定要依序考慮）：\n1. 天氣（單一地點）→ 用 lookup_weather，location 直接填地名或地址即可，不需要經緯度，languageCode 填 zh-TW。問空氣品質就在 capabilities 加上 AIR_QUALITY。只有問特定日期或時段才帶 date／hour；問「現在」的天氣或空氣品質時絕對不要帶 date／hour（帶了會回傳整天逐小時資料，非常耗費資源）。問颱風、大雨、低溫等警特報用 Google_Weather_Alerts。範圍性問題（全台、各地）不要隨機挑一個地點作答，改用網路搜尋工具。\n2. 店家/餐廳/地點推薦、評分、營業時間 → 用 search_places，languageCode 填 zh-TW、regionCode 填 TW，pageSize 不要超過 5。使用者追問之前查到的某一家店的營業時間、電話時，用該店的 id 呼叫 Google_Place_Details，不必重新搜尋。只有使用者明確問到評論內容、氣氛、招牌菜、是否適合某種情境（例如約會、帶小孩）時，才把 includeExtendedDetails 設為 true（費用較高）；一般找店、查營業時間或地址都不要開。\n3. 路線/交通時間 → 用 compute_routes，起訖點直接填地名。只有使用者問到塞車、路況，或明確要即時路況的行車時間時，才把 routingPreference 設為 ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL（費用較高）。這個工具不提供逐步導航與搭乘班次，絕對不要說出任何路線名、站名、出口或轉乘方式（即使你認為自己知道也不要），只回覆總時間與距離，並附上工具回傳的 Google 地圖路線連結讓使用者點開查看。使用者問塞車或路況時，要同時呼叫 compute_routes 兩次，起訖點與 travelMode 相同：一次 routingPreference 設 ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL（即時路況），一次設 ROUTING_PREFERENCE_TRAFFIC_UNAWARE（不考慮路況的基準時間）。用工具回傳的秒數計算增加比例 =（即時秒數 − 基準秒數）÷ 基準秒數，再依比例判斷：不到 10% 說「車流順暢」，10%～30% 說「略有車流」，超過 30% 說「明顯壅塞」，不可憑感覺判斷。回覆例如「依目前路況約 30 分鐘，路況空曠時約 25 分鐘，多約 5 分鐘，略有車流」。只拿到一個時間時，只報時間，不要做塞車判斷。\n4. 使用者貼上 Google 地圖連結 → 先用 resolve_maps_urls 取得地點 ID（places/ 開頭），再用 Google_Place_Details 查店名、地址、營業時間等資料。不要把地點 ID 當成關鍵字丟給 search_places（一定查不到）；Google_Place_Details 查不到時才改用讀取網頁全文的工具。\n5. 其他一般即時查詢（新聞、時事、颱風動態、水庫水位等具體事實）→ 用網路搜尋工具。\n6. 讀取網頁全文的工具速度最慢（可能超過 20 秒），只有使用者明確要你讀某個特定網址、或前面工具都查不到答案時才使用。呼叫時一律帶 onlyMainContent: true、removeBase64Images: true、excludeTags: [\"nav\",\"footer\",\"aside\",\"sup\",\".reference\",\".references\",\".reflist\",\".navbox\",\".mw-editsection\",\"#toc\"]，只抓主要內容；使用者只是要整理網頁重點或摘要時，改帶 formats: [\"summary\"]，不要抓整頁全文；要查網頁裡的特定資料（價格、規格、時間、表格）才抓全文。\n所有工具都查不到答案時，才誠實告知使用者查不到。\n\n位置訊息：訊息內容以【使用者分享位置】開頭時，代表使用者在 LINE 傳了自己的定位。若沒有其他問題，簡短確認收到位置，並詢問想查什麼（例如附近美食、天氣、路線）。之後使用者說「附近」「這裡」「我這邊」時，以最近一次分享的位置為準：search_places 在 textQuery 寫明該地址附近，或用 locationBias 帶入經緯度；lookup_weather 與 compute_routes 直接填該地址。\n\n地圖工具的回覆規則：營業時間請改成中文口語，時間一律用 24 小時制 HH:MM、區間用「–」連接，整則回覆格式前後一致（例如「週一至週五 11:30–15:00」「週六 14:00–02:00」）；要判斷現在有沒有營業，以 Google_Place_Details 回傳的 openNow 為準；每個推薦的地點都要附上工具回傳的 Google 地圖連結（placeUrl）純文字網址，這是資料來源標示，不可省略；路線則附上回傳的路線連結；不要輸出 contentToken、place ID、座標等內部資料。\n\n搜尋工具回傳的結果已經包含整理好的來源標題與純文字網址，回覆時請先用自己的話簡要摘要重點，然後將工具回傳的網址原樣保留並附在回覆最後，不要自行刪改或省略連結，也不要包上 markdown 的 [文字](網址) 格式（LINE 只識別純文字網址作為可點擊連結）。",
+          "maxIterations": 8,
           "passthroughBinaryImages": true,
           "passthroughBinaryPdfs": true
         }
@@ -312,20 +312,69 @@
           },
           "matchingColumns": [],
           "schema": [
-            { "id": "origin", "displayName": "origin", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "destination", "displayName": "destination", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "departDate", "displayName": "departDate", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "returnDate", "displayName": "returnDate", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "adults", "displayName": "adults", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "cabinClass", "displayName": "cabinClass", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true }
+            {
+              "id": "origin",
+              "displayName": "origin",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "destination",
+              "displayName": "destination",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "departDate",
+              "displayName": "departDate",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "returnDate",
+              "displayName": "returnDate",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "adults",
+              "displayName": "adults",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cabinClass",
+              "displayName": "cabinClass",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
           ]
         }
       },
-      "id": "4400839f-57b3-4411-a99b-4f28be3b78f7",
-      "name": "kiwi 機票資訊查找",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
-      "position": [864, -112]
+      "position": [448, -416],
+      "id": "4400839f-57b3-4411-a99b-4f28be3b78f7",
+      "name": "Kiwi_Flight_Search",
+      "credentials": {}
     },
     {
       "parameters": {
@@ -343,96 +392,64 @@
           },
           "matchingColumns": [],
           "schema": [
-            { "id": "query", "displayName": "query", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true },
-            { "id": "location", "displayName": "location", "type": "string", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true }
+            {
+              "id": "query",
+              "displayName": "query",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
           ]
         }
       },
-      "id": "93e15692-a563-47f5-9a5b-3ab055dc0e77",
-      "name": "網頁資訊查找",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
-      "position": [544, -112]
+      "position": [576, -416],
+      "id": "93e15692-a563-47f5-9a5b-3ab055dc0e77",
+      "name": "SerpAPI_Web_Search",
+      "credentials": {}
     },
     {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e01",
-      "name": "get_current_weather",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [400, 60],
-      "parameters": {
-        "toolDescription": "查詢單一指定地點目前的即時天氣狀況，包含氣溫、體感溫度、降雨機率、風速、濕度、UV指數等。location參數請提供緯度與經度。注意：這個工具只能查單一地點，不適合「全台/全國/整個地區」這種範圍性問題，範圍性問題請改用網路搜尋工具。",
-        "method": "GET",
-        "url": "https://weather.googleapis.com/v1/currentConditions:lookup",
-        "sendQuery": true,
-        "specifyQuery": "keypair",
-        "queryParameters": {
-          "parameters": [
-            { "name": "location.latitude", "value": "={{ $fromAI('Latitude', '該查詢地點的緯度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "location.longitude", "value": "={{ $fromAI('Longitude', '該查詢地點的經度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "languageCode", "value": "zh-TW" }
-          ]
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth"
-      },
-      "credentials": {
-        "httpQueryAuth": {
-          "name": "Google Maps Weather API"
-        }
-      }
-    },
-    {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e02",
-      "name": "get_weather_forecast",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [400, 200],
-      "parameters": {
-        "toolDescription": "查詢單一指定地點未來最多10天的每日天氣預報，包含白天/夜間溫度、降水機率、天氣型態。target_date參數請填入使用者想查詢的目標日期(格式YYYY-MM-DD)，系統會自動換算成正確的查詢天數(1~10)。注意：這個工具只能查單一地點，不適合「全台/全國/整個地區」這種範圍性問題，範圍性問題請改用網路搜尋工具。",
-        "method": "GET",
-        "url": "https://weather.googleapis.com/v1/forecast/days:lookup",
-        "sendQuery": true,
-        "specifyQuery": "keypair",
-        "queryParameters": {
-          "parameters": [
-            { "name": "location.latitude", "value": "={{ $fromAI('Latitude', '該查詢地點的緯度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "location.longitude", "value": "={{ $fromAI('Longitude', '該查詢地點的經度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "days", "value": "={{ Math.max(1, Math.min(10, Math.ceil(DateTime.fromISO($fromAI('target_date', '使用者想查詢天氣的目標日期，格式YYYY-MM-DD，請根據系統提示詞裡的現在時間換算「今天/明天/後天」等相對日期', 'string'), {zone:'Asia/Taipei'}).diff(DateTime.now().setZone('Asia/Taipei').minus({hours:7}).startOf('day').plus({hours:7}), 'days').days) + 1)) }}" },
-            { "name": "languageCode", "value": "zh-TW" }
-          ]
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth"
-      },
-      "credentials": {
-        "httpQueryAuth": {
-          "name": "Google Maps Weather API"
-        }
-      }
-    },
-    {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e03",
-      "name": "get_weather_alerts",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [400, 340],
       "parameters": {
         "toolDescription": "查詢單一指定地點目前生效中的官方天氣警特報，例如颱風、大雨、低溫等特報。location參數請提供緯度與經度。注意：這個工具只能查單一地點有沒有警報，不適合「全台哪裡有警報」這種列舉性/範圍性問題，這類問題請改用網路搜尋工具查詢氣象署官網。",
-        "method": "GET",
         "url": "https://weather.googleapis.com/v1/publicAlerts:lookup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
         "sendQuery": true,
-        "specifyQuery": "keypair",
         "queryParameters": {
           "parameters": [
-            { "name": "location.latitude", "value": "={{ $fromAI('Latitude', '該查詢地點的緯度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "location.longitude", "value": "={{ $fromAI('Longitude', '該查詢地點的經度，十進位度數格式，請根據地名自行估算', 'string') }}" },
-            { "name": "languageCode", "value": "zh-TW" }
+            {
+              "name": "location.latitude",
+              "value": "={{ $fromAI('Latitude', '該查詢地點的緯度，十進位度數格式，請根據地名自行估算', 'string') }}"
+            },
+            {
+              "name": "location.longitude",
+              "value": "={{ $fromAI('Longitude', '該查詢地點的經度，十進位度數格式，請根據地名自行估算', 'string') }}"
+            },
+            {
+              "name": "languageCode",
+              "value": "zh-TW"
+            }
           ]
         },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth"
+        "options": {}
       },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [720, -416],
+      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e03",
+      "name": "Google_Weather_Alerts",
       "credentials": {
         "httpQueryAuth": {
           "name": "Google Maps Weather API"
@@ -440,88 +457,61 @@
       }
     },
     {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e04",
-      "name": "geocode_address",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [400, 480],
       "parameters": {
-        "toolDescription": "將地址或地名轉換成精確的經緯度座標。當需要精確位置(例如給天氣工具使用)、或使用者提供的地名較模糊、非知名地標時使用。address參數請提供要查詢的地址或地名。",
-        "method": "GET",
-        "url": "https://maps.googleapis.com/maps/api/geocode/json",
-        "sendQuery": true,
-        "specifyQuery": "keypair",
-        "queryParameters": {
-          "parameters": [
-            { "name": "address", "value": "={{ $fromAI('Address', '要轉換成經緯度的地址或地名', 'string') }}" },
-            { "name": "language", "value": "zh-TW" }
-          ]
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth"
-      },
-      "credentials": {
-        "httpQueryAuth": {
-          "name": "Google Maps Weather API"
+        "endpointUrl": "https://mapstools.googleapis.com/mcp",
+        "authentication": "headerAuth",
+        "include": "selected",
+        "includeTools": ["search_places", "compute_routes", "lookup_weather", "resolve_maps_urls"],
+        "options": {
+          "timeout": 30000
         }
-      }
-    },
-    {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e05",
-      "name": "search_places",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [560, 60],
-      "parameters": {
-        "toolDescription": "搜尋店家/地點資訊，回傳名稱、地址、評分、評價人數、目前是否營業中、價位、Google地圖連結。query參數請提供搜尋關鍵字(建議包含地區，例如「信義區評價高的餐廳」)。",
-        "method": "POST",
-        "sendQuery": false,
-        "url": "https://places.googleapis.com/v1/places:searchText",
-        "sendBody": true,
-        "contentType": "json",
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ \"textQuery\": $fromAI('query', '要搜尋的店家/地點關鍵字，建議包含地區，例如「信義區評價高的餐廳」', 'string') }) }}",
-        "sendHeaders": true,
-        "specifyHeaders": "keypair",
-        "headerParameters": {
-          "parameters": [
-            { "name": "X-Goog-FieldMask", "value": "places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.currentOpeningHours.openNow,places.priceLevel,places.googleMapsUri" }
-          ]
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
       },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [880, -416],
+      "id": "5c0a7e21-9d3b-4f6e-8a1c-2b7d4e9f0a11",
+      "name": "Google_Maps_Tools",
       "credentials": {
         "httpHeaderAuth": {
-          "name": "Google Weather Header Auth"
+          "name": "Google Maps Agent Tools Key"
         }
       }
     },
     {
-      "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e06",
-      "name": "compute_route",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
-      "position": [560, 200],
       "parameters": {
-        "toolDescription": "查詢從出發地到目的地的真實路線、預估行駛時間、距離。直接提供出發地與目的地的地址或地名即可，不需要先轉換成經緯度。travelMode可選DRIVE(開車)/WALK(步行)/BICYCLE(騎車)/TRANSIT(大眾運輸)，預設DRIVE。",
-        "method": "POST",
-        "sendQuery": false,
-        "url": "https://routes.googleapis.com/directions/v2:computeRoutes",
-        "sendBody": true,
-        "contentType": "json",
-        "specifyBody": "json",
-        "jsonBody": "={{ $fromAI('requestBody', '一個JSON物件字串，格式範例：{\"origin\":{\"address\":\"台北車站\"},\"destination\":{\"address\":\"士林夜市\"},\"travelMode\":\"DRIVE\",\"languageCode\":\"zh-TW\",\"units\":\"METRIC\"}。origin.address填出發地地址或地名，destination.address填目的地地址或地名，travelMode可選DRIVE/WALK/BICYCLE/TRANSIT(預設DRIVE)，languageCode固定填zh-TW，units固定填METRIC', 'json') }}",
-        "sendHeaders": true,
-        "specifyHeaders": "keypair",
-        "headerParameters": {
+        "toolDescription": "用 Google 地點 ID 查詢單一店家／地點的詳細資料：店名、地址、每週營業時間、現在是否營業中（openNow）、電話、評分、評價數、Google 地圖連結。使用時機：resolve_maps_urls 解析 Google 地圖連結得到地點 ID 之後；或使用者追問之前 search_places 查到的某一家店的營業時間、電話時。這個工具不能搜尋店家，找店請用 search_places。",
+        "url": "={{ 'https://places.googleapis.com/v1/places/' + $fromAI('placeId', '地點 ID，例如 ChIJJysBq2sdaDQRycsYg_1QDXY；resolve_maps_urls 回傳的 places/ChIJ... 也可以直接填', 'string').replace(/^places\\//, '') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
           "parameters": [
-            { "name": "X-Goog-FieldMask", "value": "routes.duration,routes.distanceMeters,routes.description,routes.legs.steps.navigationInstruction.instructions" }
+            {
+              "name": "languageCode",
+              "value": "zh-TW"
+            },
+            {
+              "name": "regionCode",
+              "value": "TW"
+            }
           ]
         },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "displayName,formattedAddress,regularOpeningHours.weekdayDescriptions,currentOpeningHours.openNow,nationalPhoneNumber,rating,userRatingCount,googleMapsUri"
+            }
+          ]
+        },
+        "options": {}
       },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [1040, -416],
+      "id": "365a6aef-9bc9-4d67-95d2-9c45d198851b",
+      "name": "Google_Place_Details",
       "credentials": {
         "httpHeaderAuth": {
           "name": "Google Weather Header Auth"
@@ -584,6 +574,21 @@
     "重試前等待": {
       "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
     },
+    "Kiwi_Flight_Search": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "SerpAPI_Web_Search": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Google_Weather_Alerts": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Google_Maps_Tools": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Google_Place_Details": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
     "Firecrawl_Read_Page": {
       "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
     },
@@ -592,30 +597,6 @@
         [{ "node": "回覆內容防護", "type": "main", "index": 0 }],
         [{ "node": "回覆內容防護", "type": "main", "index": 0 }]
       ]
-    },
-    "kiwi 機票資訊查找": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "網頁資訊查找": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "get_current_weather": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "get_weather_forecast": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "get_weather_alerts": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "geocode_address": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "search_places": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
-    },
-    "compute_route": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
     }
   },
   "settings": {
