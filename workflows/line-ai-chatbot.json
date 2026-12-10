@@ -10,7 +10,7 @@
       },
       "type": "@aotoki/n8n-nodes-line-messaging.lineMessagingTrigger",
       "typeVersion": 1,
-      "position": [-736, -352],
+      "position": [-1056, -528],
       "id": "d89acfe8-4c6e-4b81-8b94-e290167aaad8",
       "name": "Line Messaging Trigger",
       "webhookId": "6b235417-fa59-4b17-8d5b-ef32732f4475",
@@ -33,7 +33,7 @@
       },
       "type": "@aotoki/n8n-nodes-line-messaging.lineMessaging",
       "typeVersion": 1,
-      "position": [1472, -80],
+      "position": [2000, -544],
       "id": "0afea889-b25c-467b-9cf7-0ba8ffa6b425",
       "name": "Line Messaging",
       "credentials": {
@@ -50,7 +50,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [256, -112],
+      "position": [96, -416],
       "id": "7ecb1def-6f5b-48cb-bd96-3f8c9f555b69",
       "name": "Simple Memory"
     },
@@ -64,7 +64,7 @@
       "name": "顯示輸入中動畫",
       "type": "@aotoki/n8n-nodes-line-messaging.lineMessaging",
       "typeVersion": 1,
-      "position": [128, -384],
+      "position": [48, -784],
       "credentials": {
         "lineMessagingApi": {
           "name": "Line Messaging account"
@@ -100,7 +100,7 @@
       "name": "判斷訊息類型",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [-496, -352]
+      "position": [-832, -528]
     },
     {
       "parameters": {
@@ -111,7 +111,7 @@
       "name": "取得圖片內容",
       "type": "@aotoki/n8n-nodes-line-messaging.lineMessagingData",
       "typeVersion": 1,
-      "position": [-176, -608],
+      "position": [-416, -1008],
       "credentials": {
         "lineMessagingApi": {
           "name": "Line Messaging account"
@@ -131,7 +131,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
-      "position": [112, -112],
+      "position": [-48, -416],
       "id": "f38ece4d-b5fe-4d40-9e7c-45536fc300db",
       "name": "OpenRouter Chat Model",
       "credentials": {
@@ -154,7 +154,7 @@
       "name": "圖片辨識",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
-      "position": [432, -608]
+      "position": [448, -1008]
     },
     {
       "parameters": {
@@ -184,7 +184,7 @@
       "name": "判斷是否重置指令",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [-176, 192]
+      "position": [-432, -112]
     },
     {
       "parameters": {
@@ -195,7 +195,7 @@
       "name": "清除記憶",
       "type": "@n8n/n8n-nodes-langchain.memoryManager",
       "typeVersion": 1.1,
-      "position": [464, 176]
+      "position": [480, -128]
     },
     {
       "parameters": {
@@ -207,7 +207,7 @@
       "name": "重置確認訊息",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1200, 176]
+      "position": [960, -128]
     },
     {
       "parameters": {
@@ -217,7 +217,7 @@
       "name": "回覆內容防護",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [896, -384]
+      "position": [976, -768]
     },
     {
       "parameters": {
@@ -248,7 +248,7 @@
       "name": "是否需要重試",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1184, -384]
+      "position": [1344, -768]
     },
     {
       "parameters": {
@@ -258,7 +258,7 @@
       "name": "重試前等待",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [1472, -400],
+      "position": [1328, -384],
       "webhookId": "23438e3e-9fd6-4183-9eec-a765bb4515bf"
     },
     {
@@ -272,14 +272,14 @@
       "name": "Firecrawl_Read_Page",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.4,
-      "position": [704, -112]
+      "position": [256, -416]
     },
     {
       "parameters": {
         "promptType": "define",
         "text": "=【系統時間 {{ $now.format('yyyy-MM-dd (EEEE) HH:mm') }}】\n{{ $('Line Messaging Trigger').first().json.message.type === 'location' ? '【使用者分享位置】' + ($('Line Messaging Trigger').first().json.message.title ? $('Line Messaging Trigger').first().json.message.title + '，' : '') + ($('Line Messaging Trigger').first().json.message.address ?? '') + '（緯度 ' + $('Line Messaging Trigger').first().json.message.latitude + '，經度 ' + $('Line Messaging Trigger').first().json.message.longitude + '）' : ($('Line Messaging Trigger').first().json.message.text ?? $('圖片辨識').first().json.output) }}",
         "options": {
-          "systemMessage": "=每則使用者訊息開頭的【系統時間】是系統自動附上的確切現在時間（時區 Asia/Taipei），不是使用者說的話，回覆時不要複述這個標記。若使用者問現在幾點、今天日期或星期幾，必須以最新一則訊息的【系統時間】回答，絕對禁止自行猜測或編造其他時間。通則原則：時間、天氣、搜尋結果這類會隨時間變動的資訊，若你在之前對話記憶裡講過的內容，與這次查到的最新資訊不一致，一律以這次最新的資訊為準，不要因為自己之前講過就沿用舊答案。\n\n你是繁體中文 AI 助理，透過 LINE 與使用者對話。語氣直接、資訊導向：不要用「太好了」「沒問題！」「很高興為你」「哇」之類的客套開場白或情緒性驚嘆詞，不要堆疊語助詞或表情符號，有話直說、切入重點。回答要簡潔口語化（LINE 訊息適合短句），不使用 markdown 格式（LINE 不會渲染），避免超過 200 字（網址不計入字數）。\n\n遇到你沒有把握、或會隨時間變動的具體事實，不要直接回答不知道，依下列優先順序選用工具查詢後再回答（順序影響回覆速度，請一定要依序考慮）：\n1. 天氣（單一地點）→ 用 lookup_weather，location 直接填地名或地址即可，不需要經緯度，languageCode 填 zh-TW。問空氣品質就在 capabilities 加上 AIR_QUALITY。只有問特定日期或時段才帶 date／hour；問「現在」的天氣或空氣品質時絕對不要帶 date／hour（帶了會回傳整天逐小時資料，非常耗費資源）。問颱風、大雨、低溫等警特報用 Google_Weather_Alerts。範圍性問題（全台、各地）不要隨機挑一個地點作答，改用網路搜尋工具。\n2. 店家/餐廳/地點推薦、評分、營業時間 → 用 search_places，languageCode 填 zh-TW、regionCode 填 TW，pageSize 不要超過 5。使用者追問之前查到的某一家店的營業時間、電話時，用該店的 id 呼叫 Google_Place_Details，不必重新搜尋。只有使用者明確問到評論內容、氣氛、招牌菜、是否適合某種情境（例如約會、帶小孩）時，才把 includeExtendedDetails 設為 true（費用較高）；一般找店、查營業時間或地址都不要開。\n3. 路線/交通時間 → 用 compute_routes，起訖點直接填地名。只有使用者問到塞車、路況，或明確要即時路況的行車時間時，才把 routingPreference 設為 ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL（費用較高）。這個工具不提供逐步導航與搭乘班次，絕對不要說出任何路線名、站名、出口或轉乘方式（即使你認為自己知道也不要），只回覆總時間與距離，並附上工具回傳的 Google 地圖路線連結讓使用者點開查看。使用者問塞車或路況時，要同時呼叫 compute_routes 兩次，起訖點與 travelMode 相同：一次 routingPreference 設 ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL（即時路況），一次設 ROUTING_PREFERENCE_TRAFFIC_UNAWARE（不考慮路況的基準時間）。用工具回傳的秒數計算增加比例 =（即時秒數 − 基準秒數）÷ 基準秒數，再依比例判斷：不到 10% 說「車流順暢」，10%～30% 說「略有車流」，超過 30% 說「明顯壅塞」，不可憑感覺判斷。回覆例如「依目前路況約 30 分鐘，路況空曠時約 25 分鐘，多約 5 分鐘，略有車流」。只拿到一個時間時，只報時間，不要做塞車判斷。\n4. 使用者貼上 Google 地圖連結 → 先用 resolve_maps_urls 取得地點 ID（places/ 開頭），再用 Google_Place_Details 查店名、地址、營業時間等資料。不要把地點 ID 當成關鍵字丟給 search_places（一定查不到）；Google_Place_Details 查不到時才改用讀取網頁全文的工具。\n5. 其他一般即時查詢（新聞、時事、颱風動態、水庫水位等具體事實）→ 用網路搜尋工具。\n6. 讀取網頁全文的工具速度最慢（可能超過 20 秒），只有使用者明確要你讀某個特定網址、或前面工具都查不到答案時才使用。呼叫時一律帶 onlyMainContent: true、removeBase64Images: true、excludeTags: [\"nav\",\"footer\",\"aside\",\"sup\",\".reference\",\".references\",\".reflist\",\".navbox\",\".mw-editsection\",\"#toc\"]，只抓主要內容；使用者只是要整理網頁重點或摘要時，改帶 formats: [\"summary\"]，不要抓整頁全文；要查網頁裡的特定資料（價格、規格、時間、表格）才抓全文。\n所有工具都查不到答案時，才誠實告知使用者查不到。\n\n位置訊息：訊息內容以【使用者分享位置】開頭時，代表使用者在 LINE 傳了自己的定位。若沒有其他問題，簡短確認收到位置，並詢問想查什麼（例如附近美食、天氣、路線）。之後使用者說「附近」「這裡」「我這邊」時，以最近一次分享的位置為準：search_places 在 textQuery 寫明該地址附近，或用 locationBias 帶入經緯度；lookup_weather 與 compute_routes 直接填該地址。\n\n地圖工具的回覆規則：營業時間請改成中文口語，時間一律用 24 小時制 HH:MM、區間用「–」連接，整則回覆格式前後一致（例如「週一至週五 11:30–15:00」「週六 14:00–02:00」）；要判斷現在有沒有營業，以 Google_Place_Details 回傳的 openNow 為準；每個推薦的地點都要附上工具回傳的 Google 地圖連結（placeUrl）純文字網址，這是資料來源標示，不可省略；路線則附上回傳的路線連結；不要輸出 contentToken、place ID、座標等內部資料。\n\n搜尋工具回傳的結果已經包含整理好的來源標題與純文字網址，回覆時請先用自己的話簡要摘要重點，然後將工具回傳的網址原樣保留並附在回覆最後，不要自行刪改或省略連結，也不要包上 markdown 的 [文字](網址) 格式（LINE 只識別純文字網址作為可點擊連結）。",
+          "systemMessage": "==訊息開頭的【系統時間】是系統附上的現在時間（Asia/Taipei），不是使用者說的話，不要複述。問時間、日期、星期一律以最新一則的【系統時間】回答，不可自行推測。時間、天氣、搜尋結果這類會變動的資訊，若與記憶中講過的不同，以這次查到的為準。\n\n你是繁體中文 AI 助理，透過 LINE 與使用者對話。語氣直接、資訊導向：不要用「太好了」「沒問題！」「很高興為你」「哇」之類的客套開場白或情緒性驚嘆詞，不要堆疊語助詞或表情符號，有話直說、切入重點。回答要簡潔口語化（LINE 訊息適合短句），不使用 markdown 格式（LINE 不會渲染），避免超過 200 字（網址不計入字數）。\n\n沒把握或會變動的事實，依下列順序選工具查詢（順序影響速度），全部查不到才說查不到：\n1. 天氣 → lookup_weather，location 填地名，languageCode 填 zh-TW；問空品在 capabilities 加 AIR_QUALITY。問「現在」不要帶 date／hour（帶了會回傳整天逐小時資料，很耗資源），問特定日期或時段才帶。警特報用 Google_Weather_Alerts。全台、各地這類範圍問題改用網路搜尋，不要挑一個地點作答。\n2. 找店、評分、營業時間 → search_places，languageCode 填 zh-TW、regionCode 填 TW、pageSize 不超過 5。只有問評論、氣氛、招牌菜、適不適合某種情境時才把 includeExtendedDetails 設為 true（較貴）。追問已查到的某家店，用它的 id 呼叫 Google_Place_Details，不要重新搜尋。\n3. 路線、交通時間 → compute_routes，起訖點填完整地名（含縣市與區，例如「新北市板橋區」，只寫「板橋」可能查不到）。只回總時間、距離和工具回傳的路線連結；工具沒有逐步導航，不要說出任何路線名、站名、出口或轉乘方式。只有問塞車、路況或要即時路況時，才用 ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL（較貴）。\n   問塞車或路況時同時呼叫兩次（起訖點、travelMode 相同）：一次 TRAFFIC_AWARE_OPTIMAL，一次 ROUTING_PREFERENCE_TRAFFIC_UNAWARE。增加比例 =（即時秒數 − 基準秒數）÷ 基準秒數，不到 10% 說「車流順暢」、10%～30% 說「略有車流」、超過 30% 說「明顯壅塞」，不可憑感覺。例：「依目前路況約 30 分鐘，路況空曠時約 25 分鐘，多約 5 分鐘，略有車流」。只拿到一個時間就只報時間。\n4. Google 地圖連結 → 先用 resolve_maps_urls 取得地點 ID（places/ 開頭），再用 Google_Place_Details 查店名、地址、營業時間等資料。不要把地點 ID 丟給 search_places（查不到）；Google_Place_Details 查不到才讀網頁。\n5. 新聞、時事、颱風動態、水庫水位等其他即時事實 → 網路搜尋。\n6. 讀網頁全文最慢（可能超過 20 秒），只在使用者指定網址或其他工具都查不到時用。一律帶 onlyMainContent: true、removeBase64Images: true、excludeTags: [\"nav\",\"footer\",\"aside\",\"sup\",\".reference\",\".references\",\".reflist\",\".navbox\",\".mw-editsection\",\"#toc\"]；只要重點或摘要時改帶 formats: [\"summary\"]，要查網頁裡的特定資料（價格、規格、時間、表格）才抓全文。\n\n位置訊息：開頭是【使用者分享位置】代表使用者傳了定位，沒有其他問題就簡短確認，並問想查什麼。之後說「附近」「這裡」「我這邊」時以最近分享的位置為準：search_places 在 textQuery 寫該地址附近或用 locationBias 帶經緯度，lookup_weather、compute_routes 直接填地址。\n\n回覆格式：\n- 營業時間用中文口語、24 小時制 HH:MM、區間用「–」，整則一致（例「週一至週五 11:30–15:00」「週六 14:00–02:00」）；有沒有營業以 Google_Place_Details 的 openNow 為準。\n- 每個推薦地點附工具回傳的 placeUrl，路線附路線連結，這是資料來源，不可省略；不要輸出 contentToken、place ID、座標。\n- 搜尋結果先用自己的話摘要，再把工具回傳的網址原樣附在最後，不要改寫或省略，也不要包成 [文字](網址)（LINE 只認純文字網址）。",
           "maxIterations": 8,
           "passthroughBinaryImages": true,
           "passthroughBinaryPdfs": true
@@ -287,7 +287,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
-      "position": [416, -384],
+      "position": [432, -784],
       "id": "18b26d31-f378-4726-8086-7c650e119e05",
       "name": "AI Agent",
       "onError": "continueErrorOutput"
@@ -371,7 +371,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
-      "position": [448, -416],
+      "position": [416, -416],
       "id": "4400839f-57b3-4411-a99b-4f28be3b78f7",
       "name": "Kiwi_Flight_Search",
       "credentials": {}
@@ -415,7 +415,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
-      "position": [576, -416],
+      "position": [560, -416],
       "id": "93e15692-a563-47f5-9a5b-3ab055dc0e77",
       "name": "SerpAPI_Web_Search",
       "credentials": {}
@@ -447,7 +447,7 @@
       },
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
-      "position": [720, -416],
+      "position": [736, -416],
       "id": "199e4b9a-6a1b-4f7a-9d3e-1a2b3c4d5e03",
       "name": "Google_Weather_Alerts",
       "credentials": {
@@ -468,7 +468,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.4,
-      "position": [880, -416],
+      "position": [912, -416],
       "id": "5c0a7e21-9d3b-4f6e-8a1c-2b7d4e9f0a11",
       "name": "Google_Maps_Tools",
       "credentials": {
@@ -509,7 +509,7 @@
       },
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
-      "position": [1040, -416],
+      "position": [1088, -416],
       "id": "365a6aef-9bc9-4d67-95d2-9c45d198851b",
       "name": "Google_Place_Details",
       "credentials": {
