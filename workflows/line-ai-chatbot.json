@@ -120,13 +120,13 @@
     },
     {
       "parameters": {
-        "model": "google/gemini-3.7-flash",
+        "model": "mistralai/mistral-5-flash",
         "options": {
           "frequencyPenalty": 0,
           "presencePenalty": 0,
           "temperature": 0.1,
           "timeout": 60000,
-          "topP": 0.8
+          "topP": 1
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",

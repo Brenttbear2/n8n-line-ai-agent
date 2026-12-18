@@ -91,7 +91,7 @@ workflows/
 ## 技術棧
 
 - **n8n**（自架；2.40 開發，目前運行於 3.4.1）
-- **LLM**：OpenRouter。對話助理使用 `google/gemini-3.7-flash`（需支援工具呼叫與圖片輸入），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
+- **LLM**：OpenRouter。對話助理使用 `mistralai/mistral-5-flash`（需支援工具呼叫與圖片輸入；此模型 topP 只接受 1.0），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
 - **n8n AI 節點**：AI Agent、Simple Memory、Chat Memory Manager、Tool Workflow、HTTP Request Tool、MCP Client
 - **外部服務**：LINE Messaging API、Google Maps agent tools（MCP）、Google Places API (New)、Google Weather API、SerpAPI、Kiwi.com MCP、Firecrawl MCP、臺灣證券交易所 OpenAPI 與即時報價、財經新聞 RSS
 
