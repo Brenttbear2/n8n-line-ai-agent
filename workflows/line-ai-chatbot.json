@@ -126,7 +126,10 @@
           "presencePenalty": 0,
           "temperature": 0.1,
           "timeout": 60000,
-          "topP": 1
+          "topP": 1,
+          "providerRouting": {
+            "zdr": true
+          }
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
