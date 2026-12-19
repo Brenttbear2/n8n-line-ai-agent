@@ -17,7 +17,7 @@
 | 「10/20 台北飛福岡的機票」 | Kiwi.com 官方 MCP Server（子流程） |
 | 「今天有什麼颱風消息？」 | SerpAPI Google 搜尋（子流程，附來源網址） |
 | 「幫我讀這篇文章」＋網址 | Firecrawl MCP 讀取網頁（只抓主要內容；只要重點時改取摘要） |
-| 傳一張照片或發票 | 視覺模型先描述圖片，再交給主 Agent 回答 |
+| 傳一張照片或發票 | 視覺模型先描述圖片，再交給主 Agent；沒說要做什麼時先一句話確認再詢問意圖 |
 | 「重新開始」 | 清除該使用者的對話記憶 |
 
 ## 功能二：台股速報（主動推播）
@@ -90,8 +90,8 @@ workflows/
 
 ## 技術棧
 
-- **n8n**（自架；2.40 開發，目前運行於 3.4.1）
-- **LLM**：OpenRouter。對話助理使用 `mistralai/mistral-5-flash`（需支援工具呼叫與圖片輸入；此模型 topP 只接受 1.0），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
+- **n8n**（自架；2.40 開發，目前運行於 3.6.6）
+- **LLM**：OpenRouter。對話助理使用 `mistralai/mistral-5-flash`（需支援工具呼叫；此模型 topP 只接受 1.0），圖片辨識另用 `google/gemini-3.8-flash`（reasoningEffort low），新聞摘要使用 `google/gemini-3.5-flash-lite`，皆可替換
 - **n8n AI 節點**：AI Agent、Simple Memory、Chat Memory Manager、Tool Workflow、HTTP Request Tool、MCP Client
 - **外部服務**：LINE Messaging API、Google Maps agent tools（MCP）、Google Places API (New)、Google Weather API、SerpAPI、Kiwi.com MCP、Firecrawl MCP、臺灣證券交易所 OpenAPI 與即時報價、財經新聞 RSS
 
@@ -149,7 +149,7 @@ Google Cloud 專案需啟用 Maps Experience agent tools、Places API (New)、We
 - **配合 LINE 的限制**：輸入中動畫設為 60 秒，對齊 replyToken 約 60 秒的效期；回覆不使用 markdown，網址保持純文字才能點擊。
 - **新聞連結不交給模型產生**：候選新聞先編號，模型只回傳「編號＋摘要」的結構化 JSON，程式再依編號對應原文標題與連結，模型無法捏造網址。也刻意不使用輸出解析器的自動修正（修正模型看不到原始新聞，輸出壞掉時會編造內容），改為失敗重試一次，仍失敗就推保底訊息。
 - **交易日判斷抽成子流程**：新聞、盤中、成交量三組排程共用同一個「交易日狀態」子流程，休市邏輯只維護一份。
-- **安全**：Trigger 以 Channel secret 驗證 `X-Line-Signature`（HMAC-SHA256），偽造或缺少簽章的請求會直接被拒絕，不會觸發 AI；所有金鑰都存在 n8n 憑證中，匯出的 JSON 只含憑證名稱參照。
+- **安全**：Trigger 以 Channel secret 驗證 `X-Line-Signature`（HMAC-SHA256），偽造或缺少簽章的請求會直接被拒絕，不會觸發 AI；所有金鑰都存在 n8n 憑證中，匯出的 JSON 只含憑證名稱參照。LLM 請求透過 OpenRouter 的 Provider Routing 只送往零資料保留（ZDR）端點，模型供應商處理完不保存對話內容；對話記憶留在 n8n。
 
 ## 已知限制
 
