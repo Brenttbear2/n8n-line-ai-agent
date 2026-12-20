@@ -13,7 +13,10 @@
             { "name": "departDate" },
             { "name": "returnDate" },
             { "name": "adults" },
-            { "name": "cabinClass" }
+            { "name": "cabinClass" },
+            { "name": "flexDays" },
+            { "name": "directOnly" },
+            { "name": "sortBy" }
           ]
         }
       },
@@ -31,8 +34,77 @@
           "mode": "id",
           "value": "search-flight"
         },
-        "inputMode": "json",
-        "jsonInput": "={{ Object.assign({ flyFrom: $json.origin, flyTo: $json.destination, departureDate: $json.departDate, adults: $json.adults ? Number($json.adults) : 1, cabinClass: $json.cabinClass || 'economy', currency: 'TWD' }, $json.returnDate ? { returnDate: $json.returnDate } : {}) }}",
+        "inputMode": "manual",
+        "parameters": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "flyFrom": "={{ $json.origin }}",
+            "flyTo": "={{ $json.destination }}",
+            "departureDate": "={{ $json.departDate }}",
+            "returnDate": "={{ $json.returnDate || null }}",
+            "adults": "={{ Number($json.adults) || 1 }}",
+            "cabinClass": "={{ ({ economy: 'M', premium: 'W', premium_economy: 'W', business: 'C', first: 'F' })[String($json.cabinClass || 'economy').toLowerCase()] || 'M' }}",
+            "currency": "TWD",
+            "sort": "={{ $json.sortBy === 'duration' ? 'duration' : 'price' }}",
+            "departureDateFlexDays": "={{ Math.min(3, Math.max(0, Number($json.flexDays) || 0)) }}",
+            "returnDateFlexDays": "={{ $json.returnDate ? Math.min(3, Math.max(0, Number($json.flexDays) || 0)) : 0 }}",
+            "max_sector_stopovers": "={{ String($json.directOnly) === 'true' ? 0 : null }}",
+            "nights_in_dst_from": "={{ $json.returnDate && Math.min(3, Math.max(0, Number($json.flexDays) || 0)) > 0 ? Math.round(DateTime.fromISO($json.returnDate).diff(DateTime.fromISO($json.departDate), 'days').days) : null }}",
+            "nights_in_dst_to": "={{ $json.returnDate && Math.min(3, Math.max(0, Number($json.flexDays) || 0)) > 0 ? Math.round(DateTime.fromISO($json.returnDate).diff(DateTime.fromISO($json.departDate), 'days').days) : null }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {"id": "flyFrom", "displayName": "Flyfrom", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "flyTo", "displayName": "Flyto", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "departureDate", "displayName": "Departuredate", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "departureDateFlexDays", "displayName": "Departuredateflexdays", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true},
+            {"id": "departureDateTo", "displayName": "Departuredateto", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "returnDate", "displayName": "Returndate", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "returnDateFlexDays", "displayName": "Returndateflexdays", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true},
+            {"id": "returnDateTo", "displayName": "Returndateto", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "adults", "displayName": "Adults", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true},
+            {"id": "children", "displayName": "Children", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true, "removed": true},
+            {"id": "infants", "displayName": "Infants", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true, "removed": true},
+            {"id": "cabinClass", "displayName": "Cabinclass", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "currency", "displayName": "Currency", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "locale", "displayName": "Locale", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "nights_in_dst_from", "displayName": "Nights In Dst From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "nights_in_dst_to", "displayName": "Nights In Dst To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "one_for_city", "displayName": "One For City", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": true},
+            {"id": "max_sector_stopovers", "displayName": "Max Sector Stopovers", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "price_from", "displayName": "Price From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "price_to", "displayName": "Price To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "max_fly_duration", "displayName": "Max Fly Duration", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "select_airlines", "displayName": "Select Airlines", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "exclude_airlines", "displayName": "Exclude Airlines", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "dtime_from", "displayName": "Dtime From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "dtime_to", "displayName": "Dtime To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "atime_from", "displayName": "Atime From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "atime_to", "displayName": "Atime To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "ret_dtime_from", "displayName": "Ret Dtime From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "ret_dtime_to", "displayName": "Ret Dtime To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "ret_atime_from", "displayName": "Ret Atime From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "ret_atime_to", "displayName": "Ret Atime To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "stopover_from", "displayName": "Stopover From", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "stopover_to", "displayName": "Stopover To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "adults_hold_bags", "displayName": "Adults Hold Bags", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "adults_hand_bags", "displayName": "Adults Hand Bags", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "children_hold_bags", "displayName": "Children Hold Bags", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "children_hand_bags", "displayName": "Children Hand Bags", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "allow_self_transfer", "displayName": "Allow Self Transfer", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": true},
+            {"id": "allow_overnight_stopovers", "displayName": "Allow Overnight Stopovers", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": true},
+            {"id": "allow_diff_airport_connection", "displayName": "Allow Diff Airport Connection", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": true},
+            {"id": "stopover_airports", "displayName": "Stopover Airports", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "exclude_stopover_airports", "displayName": "Exclude Stopover Airports", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "stopover_countries", "displayName": "Stopover Countries", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "exclude_stopover_countries", "displayName": "Exclude Stopover Countries", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "fly_days", "displayName": "Fly Days", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "ret_fly_days", "displayName": "Ret Fly Days", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": true},
+            {"id": "sort", "displayName": "Sort", "required": false, "defaultMatch": false, "display": true, "type": "options", "canBeUsedToMatch": true, "options": [{"name": "price", "value": "price"}, {"name": "duration", "value": "duration"}, {"name": "quality", "value": "quality"}, {"name": "date", "value": "date"}, {"name": "popularity", "value": "popularity"}]}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
         "options": {}
       },
       "id": "b1000000-0000-0000-0000-000000000002",
@@ -43,7 +115,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json;\n\nlet text;\ntry {\n  const sc = raw.structuredContent;\n  if (sc && Array.isArray(sc.itineraries) && sc.itineraries.length > 0) {\n    const currency = sc.currency || '';\n    const top = sc.itineraries.slice(0, 3);\n    const lines = top.map((it, i) => {\n      const out = it.outbound;\n      const inb = it.inbound;\n      const outDesc = out ? `去程 ${(out.departureTime || '').slice(0, 10)} ${out.from}→${out.to} ${out.stops > 0 ? `轉機${out.stops}次` : '直飛'}` : '';\n      const inDesc = inb ? `回程 ${(inb.departureTime || '').slice(0, 10)} ${inb.from}→${inb.to} ${inb.stops > 0 ? `轉機${inb.stops}次` : '直飛'}` : '';\n      return `${i + 1}. ${it.priceFormatted || (it.price + ' ' + currency)}｜${outDesc}${inDesc ? '；' + inDesc : ''}\n訂票：${it.bookingUrl || ''}`;\n    });\n    text = `查到${sc.resultsCount || top.length}筆航班，幣別${currency}，以下為精選前${top.length}筆：\\n\\n` + lines.join('\\n\\n');\n  } else if (typeof raw === 'string') {\n    text = raw;\n  } else {\n    text = JSON.stringify(raw).slice(0, 1500);\n  }\n} catch (e) {\n  text = '機票查詢失敗，請稍後再試。';\n}\n\nreturn [{ json: { output: text } }];\n"
+        "jsCode": "const raw = $input.first().json;\n\nconst hhmm = (t) => (t || '').slice(11, 16);\nconst mmdd = (t) => (t || '').slice(5, 10).replace('-', '/');\nconst dayDiff = (a, b) => Math.round((Date.parse((b || '').slice(0, 10)) - Date.parse((a || '').slice(0, 10))) / 86400000);\nconst dur = (s) => (s ? `${Math.floor(s / 3600)}小時${Math.round((s % 3600) / 60)}分` : '');\n\nconst legDesc = (label, leg) => {\n  if (!leg) return '';\n  const segs = leg.segments || [];\n  const flights = [...new Set(segs.map((g) => `${g.carrierName || g.carrier || ''} ${g.flightNumber || ''}`.trim()))].join('、');\n  const vias = (leg.segments || []).length > 1 ? leg.segments.slice(0, -1).map((s) => (s.toCity ? `${s.toCity}（${s.to}）` : s.to)) : (leg.route || []).slice(1, -1);\n  const via = leg.stops > 0 ? `轉機${leg.stops}次（經 ${vias.join('、')}）` : '直飛';\n  const plus = dayDiff(leg.departureTime, leg.arrivalTime);\n  return `${label} ${mmdd(leg.departureTime)} ${hhmm(leg.departureTime)} ${leg.from}→${hhmm(leg.arrivalTime)}${plus > 0 ? `（+${plus}天）` : ''} ${leg.to}，${via}，飛行${dur(leg.durationSeconds)}，${flights}`;\n};\n\nlet text;\ntry {\n  const sc = raw.structuredContent;\n  if (sc && Array.isArray(sc.itineraries) && sc.itineraries.length > 0) {\n    const pax = (sc.passengers && (sc.passengers.adults || 0) + (sc.passengers.children || 0) + (sc.passengers.infants || 0)) || 1;\n    const isDirect = (it) => [it.outbound, it.inbound].filter(Boolean).every((l) => l.stops === 0);\n    const top = sc.itineraries.slice(0, 3);\n    const extra = top.some(isDirect) ? null : sc.itineraries.slice(3).find(isDirect);\n    const fmtOne = (it, label) => {\n      const bag = it.baggage ? (it.baggage.checkedBag > 0 ? '含託運行李' : '不含託運行李') : '行李規定請見訂票頁';\n      const price = `${it.price} ${sc.currency || 'TWD'}`;\n      const priceDesc = pax > 1 ? `${pax}人總價 ${price}（每人約 ${Math.round(it.price / pax)}）` : price;\n      return [\n        `${label} ${priceDesc}（${bag}）`,\n        legDesc('去程', it.outbound),\n        legDesc('回程', it.inbound),\n        `訂票：${it.bookingUrl || ''}`,\n      ].filter(Boolean).join('\\n');\n    };\n    const lines = top.map((it, i) => fmtOne(it, `${i + 1}.`));\n    if (extra) lines.push(fmtOne(extra, '另：最便宜的直飛'));\n    text = `查詢條件：${sc.query || ''}\\n共${sc.resultsCount || top.length}筆，以下為前${top.length}筆${extra ? '，另附最便宜的直飛' : ''}：\\n\\n` + lines.join('\\n\\n');\n  } else if (sc && Array.isArray(sc.itineraries)) {\n    text = `查詢條件：${sc.query || ''}\\n查無符合條件的航班。可以放寬條件（例如不限直飛、增加彈性天數）或換日期再查。`;\n  } else if (typeof raw === 'string') {\n    text = raw;\n  } else {\n    text = JSON.stringify(raw).slice(0, 1500);\n  }\n} catch (e) {\n  text = '機票查詢失敗，請稍後再試。';\n}\n\nreturn [{ json: { output: text } }];\n"
       },
       "id": "b1000000-0000-0000-0000-000000000003",
       "name": "整理機票查詢結果",
@@ -53,7 +125,7 @@
     },
     {
       "parameters": {
-        "content": "## Subworkflow：Kiwi 機票搜尋\n\n**輸入**：\n- origin, destination (string，必填) - 出發地/目的地\n- departDate (string，必填) - 出發日期 YYYY-MM-DD\n- returnDate (string，選填) - 回程日期，單程留空\n- adults (string/number，選填，預設1)\n- cabinClass (string，選填，預設economy)\n\n**輸出**：\n- output (string) - 整理好的機票查詢結果文字\n\n呼叫 Kiwi.com 官方 MCP Server (https://mcp.kiwi.com) 的 search-flight 工具。\n\n✅ 2026-09-10實測確認：欄位名稱(flyFrom/flyTo/departureDate/returnDate/adults/cabinClass/currency)本身是對的，真正問題是 origin/destination 必須用單一的3碼 IATA代碼(如TPE/FUK)，不能用「城市名(代碼)」或多代碼並列(如「Shanghai (PVG/SHA)」)，否則Kiwi會安靜回傳resultsCount:0而不報錯。已在主 workflow 的 kiwi 機票資訊查找 工具描述裡強制規AI只能送單一IATA代碼。\n\n被 Line AI chatbot 測試 的 Agent 當作 Tool Workflow 使用，獨立於主 workflow。",
+        "content": "## Subworkflow：Kiwi 機票搜尋\n\n**輸入**：\n- origin, destination (string，必填) - 出發地/目的地\n- departDate (string，必填) - 出發日期 YYYY-MM-DD\n- returnDate (string，選填) - 回程日期，單程留空\n- adults (string/number，選填，預設1)\n- cabinClass (string，選填，預設economy)\n- flexDays (number，選填，0-3) - 出發/回程日期前後彈性天數（來回時固定原本的停留天數）\n- directOnly (boolean，選填) - true 只查直飛\n- sortBy (string，選填) - price（預設）或 duration\n\n**輸出**：\n- output (string) - 前 3 筆：價格、是否含託運行李、起降時間、直飛/轉機、航空公司與航班號、訂票連結\n\n呼叫 Kiwi.com 官方 MCP Server (https://mcp.kiwi.com) 的 search-flight 工具。\n\n✅ 2026-09-10實測確認：欄位名稱(flyFrom/flyTo/departureDate/returnDate/adults/cabinClass/currency)本身是對的，真正問題是 origin/destination 必須用單一的3碼 IATA代碼(如TPE/FUK)，不能用「城市名(代碼)」或多代碼並列(如「Shanghai (PVG/SHA)」)，否則Kiwi會安靜回傳resultsCount:0而不報錯。已在主 workflow 的 kiwi 機票資訊查找 工具描述裡強制規AI只能送單一IATA代碼。\n\n被 Line AI chatbot 測試 的 Agent 當作 Tool Workflow 使用，獨立於主 workflow。\n\n**Kiwi_MCP_呼叫**：Input Mode = Manual，用到 13 個參數（沒用到的條件送 null＝不限制）；艙等轉成 Kiwi 代碼 M/W/C/F。",
         "height": 400,
         "width": 760
       },

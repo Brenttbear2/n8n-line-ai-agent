@@ -297,7 +297,7 @@
     },
     {
       "parameters": {
-        "description": "查詢機票／航班價格與班次(僅限機票查詢,不適用天氣、新聞或一般網頁搜尋)。origin/destination必須填單一的3碼機場IATA代碼(例如台北填TPE,不要填城市名或多個代碼並列;若城市有多個機場如上海/東京/首爾,自行判斷選一個主要機場代碼),departDate填出發日期(YYYY-MM-DD,必填),returnDate填回程日期(YYYY-MM-DD,單程留空),adults填成人人數(選填,預設1),cabinClass填艙等如economy/business(選填,預設economy)。回傳精選航班與大約票價、訂票連結。",
+        "description": "查詢機票／航班價格與班次(僅限機票查詢,不適用天氣、新聞或一般網頁搜尋)。origin/destination必須填單一的3碼機場IATA代碼(例如台北填TPE,不要填城市名或多個代碼並列;若城市有多個機場如上海/東京/首爾,自行判斷選一個主要機場代碼),departDate填出發日期(YYYY-MM-DD,必填),returnDate填回程日期(YYYY-MM-DD,單程留空),adults填成人人數(選填,預設1),cabinClass填艙等如economy/business(選填,預設economy);flexDays填日期前後彈性天數0-3(使用者說「前後幾天」「那週哪天最便宜」「日期可以彈性」才填,否則0;要比較多天時用flexDays一次查完,不要逐日分開查;來回會維持原本停留天數);directOnly只要直飛填true(使用者說直飛、不要轉機才填,否則false);sortBy排序,預設price(最便宜),使用者要「最快」「飛行時間最短」才填duration。回傳前3筆航班的票價、是否含託運行李、起降時間、直飛或轉機、航空公司航班號與訂票連結。回覆使用者時,每個推薦的航班都要寫出航空公司,轉機的要寫轉機地點(例如「經濟州轉機,易斯達航空+春秋航空」)。",
         "workflowId": {
           "__rl": true,
           "mode": "id",
@@ -311,7 +311,10 @@
             "departDate": "={{ $fromAI('departDate', '出發日期,格式YYYY-MM-DD', 'string') }}",
             "returnDate": "={{ $fromAI('returnDate', '回程日期,格式YYYY-MM-DD,單程查詢則留空', 'string', '') }}",
             "adults": "={{ $fromAI('adults', '成人乘客人數,預設1', 'string', '1') }}",
-            "cabinClass": "={{ $fromAI('cabinClass', '艙等,例如economy、business,預設economy', 'string', 'economy') }}"
+            "cabinClass": "={{ $fromAI('cabinClass', '艙等,例如economy、business,預設economy', 'string', 'economy') }}",
+            "flexDays": "={{ $fromAI('flexDays', '日期前後彈性天數0-3,使用者沒說日期可彈性就填0', 'number', 0) }}",
+            "directOnly": "={{ $fromAI('directOnly', '只要直飛填true,否則false', 'boolean', false) }}",
+            "sortBy": "={{ $fromAI('sortBy', '排序:price最便宜(預設)或duration最快', 'string', 'price') }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -363,6 +366,33 @@
             {
               "id": "cabinClass",
               "displayName": "cabinClass",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "flexDays",
+              "displayName": "flexDays",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "directOnly",
+              "displayName": "directOnly",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sortBy",
+              "displayName": "sortBy",
               "type": "string",
               "required": false,
               "defaultMatch": false,
